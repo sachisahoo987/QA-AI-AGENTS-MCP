@@ -1,41 +1,91 @@
 # QA AI Agents MCP
 
-A reusable Claude Code QA toolkit. It includes six specialist agents, on-demand skills, and optional MCP connections for browser, filesystem, REST API, and MySQL testing.
+Seven AI QA agents for **GitHub Copilot** (VS Code) and **Claude Code**, on Windows and macOS.
+The headline agent, **test-case-reviewer**, validates your test cases against the signed-off BRD:
+it reads Word, PDF, Excel and PowerPoint files, builds a traceability matrix, finds coverage gaps,
+contradictions and stale tests, recomputes financial figures (with a built-in lending checklist),
+and writes a review report.
 
-The sample domain is a generic task-management application. Treat its routes and business rules as examples, not as requirements for another application.
+**New here? Read [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md).** In short, in your project folder:
+
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/sachisahoo987/QA-AI-AGENTS-MCP/main/install.ps1 | iex
+```
+
+```bash
+# macOS (Terminal)
+curl -fsSL https://raw.githubusercontent.com/sachisahoo987/QA-AI-AGENTS-MCP/main/install.sh | bash
+```
+
+Then put the BRD and sign-off documents in `qa/requirements/`, the test cases in `qa/test-cases/`,
+open Copilot Chat and type `/review-test-cases`. The installer never overwrites your files and
+checks your computer, printing the fix for anything missing.
+
+The sample domain for the browser, API and database agents is a generic task-management
+application. Treat its routes and business rules as examples, not as requirements for another
+application.
 
 ## Project layout
 
 ```text
+.github/
+  agents/                  # GitHub Copilot custom agents
+  prompts/                 # Copilot / shortcuts
+  qa-knowledge/            # domain checklists (lending)
 .claude/
-  agents/                  # Selectable and delegatable QA agents
+  agents/                  # Claude Code agents
   skills/                  # On-demand QA procedures and sample domain knowledge
-.mcp.json                  # Optional MCP server configuration
-docs/                      # Scenario and test-strategy outputs
+.vscode/mcp.json           # MCP servers for VS Code
+.mcp.json                  # MCP servers for Claude Code
+install.ps1, install.sh    # one-command installers
+scripts/preflight.*        # readiness check with fixes
+examples/lending-brd-review/  # fictional BRD + test cases + answer key
+docs/                      # guide; scenario and strategy outputs
 tests/                     # Playwright tests generated for the target application
 ```
 
 ## QA agents
 
-- **Test Scenario Designer** — turns requirements and source behavior into traceable functional scenarios.
-- **UI Test Agent** — writes and runs browser tests, then diagnoses failures using evidence.
-- **API Test Agent** — validates API contracts, authorization, errors, and data changes in a test environment.
-- **Database Test Agent** — checks schema, constraints, relationships, and persistence using a dedicated test database.
-- **QA Test Reviewer** — checks tests for correctness, maintainability, coverage, and reliable selectors.
-- **Test Strategy Architect** — maps scenarios to unit, API, component, and end-to-end layers.
+| Agent | Copilot shortcut | What it does |
+|---|---|---|
+| **test-case-reviewer** | `/review-test-cases` | validates test cases against the signed-off BRD (any file format); traceability, gaps, contradictions, calculations, domain checks |
+| test-scenario-designer | `/create-scenarios` | traceable functional scenarios in `docs/test-scenarios.md` |
+| test-strategy-architect | `/test-strategy` | scenario-to-layer plan in `docs/test-strategy.md` |
+| ui-test-agent | `/generate-tests` | writes, runs and debugs Playwright tests |
+| api-test-agent | `/api-tests` | writes, runs and debugs API tests |
+| database-test-agent | `/database-tests` | verifies schema, constraints and persistence in a test database |
+| qa-test-reviewer | `/review-tests` | reviews automated test code and reports findings by severity; read-only |
 
-In Claude Code, open this folder and select an agent from the agent picker, or ask the main assistant to delegate a matching QA task. Each agent loads the relevant skills from `.claude/skills/`.
-The UI, API, and database agents inherit the configured MCP tools; the other agents use narrower tool allowlists.
+Each agent exists twice, kept in step: `.github/agents/*.agent.md` for Copilot (procedures inside
+the file) and `.claude/agents/*.md` for Claude Code (procedures in `.claude/skills/`).
 
-## Setup
+MCP servers (pinned versions, same in `.vscode/mcp.json` and `.mcp.json`): **markitdown** reads
+documents locally; **playwright**, **rest-api** and **mysql** serve the UI, API and database
+agents. VS Code asks for the test API URL and database password the first time a server starts
+and stores the password securely; nothing secret is committed.
 
-1. Open this folder in Claude Code.
-2. Edit `.mcp.json` and replace the filesystem path and service settings with local test-environment values. Remove any server you do not use.
-3. Ensure the required runtimes are installed (`npx`; `uvx` only if using the MySQL server).
-4. Configure credentials through local environment variables or a secret manager. Do not commit credentials or use production accounts.
-5. Add the target application's requirements, source code, and test setup to the workspace or make them available through the configured filesystem server.
+## Use with GitHub Copilot
 
-MCP servers are tools that an agent can call; they are not agents by themselves. The custom agents are defined separately under `.claude/agents/`.
+1. Run the installer above in your project (or `-Scope user` / `--scope user` to have the agents
+   in every VS Code project). For a team, commit the installed files.
+2. Open the project in VS Code and open Copilot Chat.
+3. Pick an agent in the agent dropdown, or type a shortcut such as `/review-test-cases`.
+   Buttons after a response hand the work to the next agent.
+4. The UI, API and database agents need their MCP servers started from the MCP view
+   (`MCP: List Servers`).
+
+On GitHub.com, custom agents in `.github/agents/` can be selected for the Copilot coding agent
+where your plan includes it; its MCP servers are configured in the repository's Copilot settings.
+Organization admins may need to allow custom agents and MCP servers in the Copilot policies; see
+the [IT and admin checklist](docs/GETTING_STARTED.md#for-companies-it-and-admin-checklist).
+
+## Use with Claude Code
+
+Install with `-Client claude` / `--client claude` (or open this folder), then select an agent in
+the agent picker or ask the assistant to delegate a QA task. Configure credentials through
+environment variables (`QA_MYSQL_PASSWORD`), never in committed files, and use test environments
+only.
 
 ## Example application
 
