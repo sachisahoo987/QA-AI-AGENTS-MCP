@@ -37,6 +37,36 @@ The UI, API, and database agents inherit the configured MCP tools; the other age
 
 MCP servers are tools that an agent can call; they are not agents by themselves. The custom agents are defined separately under `.claude/agents/`.
 
+## Use with GitHub Copilot
+
+The **QA Test Reviewer** is also available as a GitHub Copilot custom agent, so teams that use
+Copilot instead of Claude Code can review their tests the same way.
+
+| File | What it is |
+|---|---|
+| `.github/agents/qa-test-reviewer.agent.md` | the agent: review procedure, checks and report format (read-only tools) |
+| `.github/prompts/review-tests.prompt.md` | a `/review-tests` shortcut that starts the agent on a file or folder |
+
+**Use it in your own project:** copy the `.github/agents/` and `.github/prompts/` files above into
+the same folders of the repository that holds your tests, and commit them.
+
+**In VS Code** (GitHub Copilot Chat extension, signed in to Copilot):
+
+1. Open the project folder and open Copilot Chat.
+2. Pick **qa-test-reviewer** in the agent dropdown at the bottom of the chat box, then ask, for
+   example: `Review tests/login.spec.ts against docs/login-requirements.md`.
+3. Or type `/review-tests` and give the test file or folder when asked.
+
+The agent reads the requirements, the tests and the application code, then reports findings by
+severity (each with file and line, impact, evidence and a suggested fix), what is covered well,
+the coverage gaps and an overall assessment. It does not change files unless you ask for fixes.
+
+**On GitHub.com:** custom agents in `.github/agents/` can also be selected when you assign a
+task to the Copilot coding agent, where your plan includes it.
+
+Organization admins may need to allow custom agents in the Copilot policy settings before the
+agent appears.
+
 ## Example application
 
 The included Postman collection and SQL schema use a task-management example. Update the base URL, endpoint paths, payloads, and sample data to match your target application before running them. Run the SQL only against a fresh, disposable test database.
