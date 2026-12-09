@@ -69,7 +69,7 @@ jobs:
           if ($kept -notmatch '1 kept as yours') { throw 'user edit was not kept' }
           $e = Join-Path $env:RUNNER_TEMP 'example'; New-Item -ItemType Directory -Force $e | Out-Null
           .\install.ps1 -Target $e -Example -SkipPreflight
-          if (-not (Test-Path "$e\qa	est-cases\personal-loan-test-cases.csv")) { throw 'example missing' }
+          if (-not (Test-Path "$e\qa\test-cases\personal-loan-test-cases.csv")) { throw 'example missing' }
       - name: Windows - install piped from GitHub, as end users do
         if: runner.os == 'Windows'
         shell: powershell
