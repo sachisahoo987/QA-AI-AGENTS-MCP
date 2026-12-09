@@ -39,33 +39,50 @@ MCP servers are tools that an agent can call; they are not agents by themselves.
 
 ## Use with GitHub Copilot
 
-The **QA Test Reviewer** is also available as a GitHub Copilot custom agent, so teams that use
-Copilot instead of Claude Code can review their tests the same way.
+All six agents are also available as **GitHub Copilot custom agents**, so teams that use Copilot
+instead of Claude Code get the same QA workflow. The Copilot versions carry their procedures
+inside the agent files, because Copilot does not load Claude skills.
 
-| File | What it is |
-|---|---|
-| `.github/agents/qa-test-reviewer.agent.md` | the agent: review procedure, checks and report format (read-only tools) |
-| `.github/prompts/review-tests.prompt.md` | a `/review-tests` shortcut that starts the agent on a file or folder |
+| Copilot agent | Shortcut | What it does | Tools |
+|---|---|---|---|
+| `test-scenario-designer` | `/create-scenarios` | traceable functional scenarios in `docs/test-scenarios.md` | read, search, edit |
+| `test-strategy-architect` | `/test-strategy` | scenario-to-layer plan in `docs/test-strategy.md` | read, search, edit |
+| `ui-test-agent` | `/generate-tests` | writes, runs and debugs Playwright tests | all, including MCP |
+| `api-test-agent` | `/api-tests` | writes, runs and debugs API tests | all, including MCP |
+| `database-test-agent` | `/database-tests` | verifies schema, constraints and persistence in a test database | all, including MCP |
+| `qa-test-reviewer` | `/review-tests` | reviews tests and reports findings by severity; read-only | read, search |
 
-**Use it in your own project:** copy the `.github/agents/` and `.github/prompts/` files above into
-the same folders of the repository that holds your tests, and commit them.
+The agents hand off to each other with buttons that appear after a response: scenario designer
+→ strategy architect → UI or API test agent → QA test reviewer.
+
+Files:
+
+- `.github/agents/*.agent.md`: the agents.
+- `.github/prompts/*.prompt.md`: the `/` shortcuts.
+- `.vscode/mcp.json`: the Playwright, filesystem, REST API and MySQL MCP servers for VS Code (the
+  same servers as `.mcp.json`). VS Code asks for the application folder, the test API URL and the
+  test database password the first time a server starts, and stores the password securely; nothing
+  secret is committed. Remove the servers you do not use.
+
+**Use them in your own project:** copy `.github/agents/`, `.github/prompts/` and (if you want the
+MCP servers) `.vscode/mcp.json` into the repository that holds your application or tests, and
+commit them.
 
 **In VS Code** (GitHub Copilot Chat extension, signed in to Copilot):
 
 1. Open the project folder and open Copilot Chat.
-2. Pick **qa-test-reviewer** in the agent dropdown at the bottom of the chat box, then ask, for
-   example: `Review tests/login.spec.ts against docs/login-requirements.md`.
-3. Or type `/review-tests` and give the test file or folder when asked.
-
-The agent reads the requirements, the tests and the application code, then reports findings by
-severity (each with file and line, impact, evidence and a suggested fix), what is covered well,
-the coverage gaps and an overall assessment. It does not change files unless you ask for fixes.
+2. Pick an agent in the agent dropdown at the bottom of the chat box and describe the task, for
+   example *qa-test-reviewer*: `Review tests/login.spec.ts against docs/login-requirements.md`.
+3. Or type a shortcut such as `/create-scenarios` or `/review-tests` and answer the prompt.
+4. For the UI, API and database agents, start the MCP servers you need from the MCP view (or
+   `MCP: List Servers` in the Command Palette). They need Node.js (`npx`), and `uvx` for MySQL.
 
 **On GitHub.com:** custom agents in `.github/agents/` can also be selected when you assign a
-task to the Copilot coding agent, where your plan includes it.
+task to the Copilot coding agent, where your plan includes it. MCP servers for the coding agent
+are configured in the repository's Copilot settings, not in `.vscode/mcp.json`.
 
-Organization admins may need to allow custom agents in the Copilot policy settings before the
-agent appears.
+Organization admins may need to allow custom agents and MCP servers in the Copilot policy
+settings before they appear.
 
 ## Example application
 

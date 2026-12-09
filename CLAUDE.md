@@ -12,6 +12,7 @@ This workspace contains reusable QA agents and skills. The task-management appli
 - `test-strategy-architect`: chooses a balanced test layer for each scenario.
 
 The agents are defined in `.claude/agents/` and load their procedures from `.claude/skills/`.
+GitHub Copilot versions of the same agents are in `.github/agents/` (see the README); keep both in step when an agent changes.
 
 ## Workspace rules
 
