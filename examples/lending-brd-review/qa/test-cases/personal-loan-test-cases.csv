@@ -1,0 +1,14 @@
+ID,Title,Preconditions,Steps,Test data,Expected result,Requirement,Priority
+TC-01,Applicant aged exactly 21 is eligible,New user,Start application; enter date of birth; submit,Age 21 on application date,Eligibility check passes and the loan amount screen opens,FR-1,High
+TC-02,Applicant aged 59 is eligible,New user,Start application; enter date of birth; submit,Age 59 on application date,Eligibility check passes,FR-1,High
+TC-03,Minimum loan amount accepted,Eligible user,Enter loan amount; continue,"INR 50,000; tenure 12",Amount accepted and offer screen shown,FR-2,Medium
+TC-04,EMI for 5 lakh over 36 months,Eligible user,Enter amount and tenure; view offer,"INR 5,00,000; 36 months; 12% p.a.","EMI shown is INR 18,888.89",FR-3,Critical
+TC-05,Processing fee deducted at disbursement,Loan approved and e-signed,Complete disbursement; open loan summary,"INR 1,00,000",Disbursed amount is INR 98000.00 (fee INR 2000 deducted),FR-4,High
+TC-06,Auto-approve with good bureau score,Complete application,Submit application,Bureau score 720,Application approved,FR-5,Critical
+TC-07,Reject with low bureau score,Complete application,Submit application,Bureau score 600,Rejection message is shown,FR-5,High
+TC-08,Reject when FOIR above limit,Complete application,Submit application,FOIR 52%,Application rejected for high FOIR,FR-6,High
+TC-09,KFS shown before e-sign,Application approved,Open agreement,Any approved application,KFS page works as expected,FR-7,High
+TC-10,Disbursement after e-sign and NACH,E-sign done; NACH registered,Trigger disbursement,"INR 2,00,000",Amount credited to verified account,FR-8,Critical
+TC-11,Foreclose after 3 EMIs,Loan active; 3 EMIs paid,Request foreclosure; pay quote,Outstanding principal from statement,Foreclosure successful and loan closed,FR-9,Medium
+TC-12,Approve application with score 720,Complete application,Submit,Bureau score 720,Loan approved,FR-5,Critical
+TC-13,Bank account verification,Applicant has PAN ABCPK1234L,Add bank account; verify,Account 50100123456789 IFSC HDFC0001234,Penny drop succeeds and account is marked verified,FR-8,Medium

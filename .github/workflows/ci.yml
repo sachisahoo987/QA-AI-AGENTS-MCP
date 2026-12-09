@@ -1,0 +1,120 @@
+# QA agents CI
+#
+# - validate: agents, prompts, MCP configs and the installer manifest are consistent.
+# - install:  on macOS and Windows (Windows PowerShell 5.1), the installers work from a clone and
+#             the way end users run them (piped from GitHub), are idempotent and keep user
+#             files; the preflight check runs; the MarkItDown server starts exactly as
+#             .vscode/mcp.json configures it and reads Word, Excel, PDF and PowerPoint (and
+#             reports a scanned PDF as empty); the pinned Playwright MCP server starts.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REF: ${{ github.head_ref || github.ref_name }}
+  PYTHONUTF8: "1"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Agents, prompts, MCP configs and manifest are consistent
+        run: uv run --no-project --with pyyaml python .github/ci/validate_repo.py
+      - name: Shell scripts parse
+        run: bash -n install.sh && bash -n scripts/preflight.sh
+
+  install:
+    needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"   # the minimum the preflight accepts
+      - uses: astral-sh/setup-uv@v6
+        with:
+          prune-cache: false
+
+      - name: Windows - install from the clone (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $p = Join-Path $env:RUNNER_TEMP 'project'; New-Item -ItemType Directory -Force $p | Out-Null
+          .\install.ps1 -Target $p -Client both -SkipPreflight
+          if ((Get-ChildItem -Recurse -File $p).Count -ne 36) { throw 'expected 36 files' }
+          $again = .\install.ps1 -Target $p -Client both -SkipPreflight 6>&1 | Out-String
+          if ($again -notmatch 'Done: 0 added, 0 updated') { throw "second run changed files:`n$again" }
+          Add-Content "$p\.github\agents\qa-test-reviewer.agent.md" 'team rule'
+          $kept = .\install.ps1 -Target $p -SkipPreflight 6>&1 | Out-String
+          if ($kept -notmatch '1 kept as yours') { throw 'user edit was not kept' }
+          $e = Join-Path $env:RUNNER_TEMP 'example'; New-Item -ItemType Directory -Force $e | Out-Null
+          .\install.ps1 -Target $e -Example -SkipPreflight
+          if (-not (Test-Path "$e\qa	est-cases\personal-loan-test-cases.csv")) { throw 'example missing' }
+      - name: Windows - install piped from GitHub, as end users do
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $p = Join-Path $env:RUNNER_TEMP 'piped'; New-Item -ItemType Directory -Force $p | Out-Null
+          & ([scriptblock]::Create((irm "https://raw.githubusercontent.com/${{ github.repository }}/$env:REF/install.ps1"))) -Ref $env:REF -Target $p -SkipPreflight
+          if (-not (Test-Path "$p\.github\agents\test-case-reviewer.agent.md")) { throw 'agents missing' }
+      - name: Windows - preflight (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\preflight.ps1 -Client none
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: macOS - install from the clone
+        if: runner.os == 'macOS'
+        run: |
+          p="$RUNNER_TEMP/project"; mkdir -p "$p"
+          bash install.sh --target "$p" --client both --skip-preflight
+          test "$(find "$p" -type f | wc -l | tr -d ' ')" = 36
+          bash install.sh --target "$p" --client both --skip-preflight | grep -q 'Done: 0 added, 0 updated'
+          echo 'team rule' >> "$p/.github/agents/qa-test-reviewer.agent.md"
+          bash install.sh --target "$p" --skip-preflight | grep -q '1 kept as yours'
+          e="$RUNNER_TEMP/example"; mkdir -p "$e"
+          bash install.sh --target "$e" --example --skip-preflight
+          test -f "$e/qa/test-cases/personal-loan-test-cases.csv"
+      - name: macOS - install piped from GitHub, as end users do
+        if: runner.os == 'macOS'
+        run: |
+          p="$RUNNER_TEMP/piped"; mkdir -p "$p"; cd "$p"
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/$REF/install.sh" | bash -s -- --ref "$REF" --skip-preflight
+          test -f "$p/.github/agents/test-case-reviewer.agent.md"
+      - name: macOS - preflight
+        if: runner.os == 'macOS'
+        run: bash scripts/preflight.sh --client none
+
+      - name: MarkItDown reads Word, Excel, PDF and PowerPoint (as configured in .vscode/mcp.json)
+        shell: bash
+        run: >
+          uv run --no-project --python 3.12
+          --with "mcp>=1.9,<2" --with python-docx --with openpyxl --with reportlab
+          --with python-pptx --with pillow
+          python .github/ci/check_document_reading.py
+      - name: The pinned Playwright MCP server starts
+        shell: bash
+        run: |
+          args=$(node -e 'console.log(require("./.vscode/mcp.json").servers.playwright.args.join(" "))')
+          npx $args --help | head -5

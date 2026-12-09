@@ -10,6 +10,7 @@ This workspace contains reusable QA agents and skills. The task-management appli
 - `database-test-agent`: validates schema and persistence.
 - `qa-test-reviewer`: reviews test quality and reports actionable findings.
 - `test-strategy-architect`: chooses a balanced test layer for each scenario.
+- `test-case-reviewer`: validates test cases against the signed-off BRD and change requests (any document format, via the markitdown MCP server); uses `.github/qa-knowledge/` domain checklists.
 
 The agents are defined in `.claude/agents/` and load their procedures from `.claude/skills/`.
 GitHub Copilot versions of the same agents are in `.github/agents/` (see the README); keep both in step when an agent changes.
